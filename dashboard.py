@@ -5,31 +5,39 @@ import yfinance as yf
 st.set_page_config(page_title="Kendine Bir Yolcu | Finansal Terminal", layout="wide")
 
 st.title("🚀 Finansal İstihbarat Terminali")
-st.markdown(f"**Hoş geldin Zeynep!** Portföyündeki hisselerin canlı durumu aşağıdadır.")
+st.markdown("---")
 
-# Hisse listesi
 hisseler = ["MSFT", "AMZN", "NVDA", "TRMET.IS"]
 
-def verileri_cek(liste):
-    veriler = []
-    for hisse in liste:
+st.sidebar.title("🧭 Menü")
+secim = st.sidebar.selectbox("Modül Seçin", ["Portföy Özeti", "Bilanço & Rasyolar (Canlı)"])
+
+if secim == "Portföy Özeti":
+    st.subheader("📊 Mevcut Portföy Fiyatları")
+    for hisse in hisseler:
         try:
             t = yf.Ticker(hisse)
             fiyat = t.history(period="1d")['Close'].iloc[-1]
-            veriler.append({"Hisse": hisse, "Fiyat": round(fiyat, 2), "Durum": "Canlı"})
+            st.metric(label=hisse, value=f"{fiyat:.2f} USD")
         except:
-            veriler.append({"Hisse": hisse, "Fiyat": "Yükleniyor...", "Durum": "Bağlantı Bekliyor"})
-    return pd.DataFrame(veriler)
+            st.error(f"{hisse} verisi şu an çekilemedi.")
 
-st.sidebar.title("🧭 Menü")
-secim = st.sidebar.selectbox("Modül Seçin", ["Portföy Özeti", "Bilanço & Rasyolar"])
-
-if secim == "Portföy Özeti":
-    st.subheader("📊 Canlı Portföy Durumu")
-    df = verileri_cek(hisseler)
+elif secim == "Bilanço & Rasyolar (Canlı)":
+    st.subheader("📈 Hisse Analizi ve Temel Göstergeler")
+    
+    analiz_verisi = []
+    for hisse in hisseler:
+        try:
+            t = yf.Ticker(hisse)
+            info = t.info
+            analiz_verisi.append({
+                "Hisse": hisse,
+                "F/K (P/E)": info.get('forwardPE', 'N/A'),
+                "PEG": info.get('pegRatio', 'N/A'),
+                "Piyasa Değeri": info.get('marketCap', 'N/A')
+            })
+        except:
+            continue
+    
+    df = pd.DataFrame(analiz_verisi)
     st.table(df)
-    st.success("Veriler küresel piyasalardan anlık çekilmektedir.")
-
-elif secim == "Bilanço & Rasyolar":
-    st.subheader("📈 Temel Analiz")
-    st.write("PEG ve Nakit Akışı rasyoları burada analiz edilir.")
